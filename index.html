@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#b4501e"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parpaings artisanaux – Simulateur</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--tx:#1f2328;--mut:#6b6f76;--ac:#b4501e;--ln:#e2ded5;--ok:#1f7a4d;--ko:#b3261e;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--card:#222426;--tx:#ecebe8;--mut:#9a9da3;--ac:#e0794a;--ln:#383a3d;--ok:#5cc58f;--ko:#ff8a80}}
+:root[data-theme="dark"]{--bg:#17181a;--card:#222426;--tx:#ecebe8;--mut:#9a9da3;--ac:#e0794a;--ln:#383a3d;--ok:#5cc58f;--ko:#ff8a80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
+h1{font-size:18px;margin:12px 12px 2px}h2{font-size:15px;margin:12px 0 6px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 12px}
+nav button{white-space:nowrap;border:1px solid var(--ln);background:var(--card);color:var(--tx);padding:7px 12px;border-radius:18px;font:inherit}
+nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.tab{display:none;padding:0 12px 24px}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:10px;margin:8px 0;overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:max-content}
+th,td{padding:5px 6px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}
+th{font-size:12px;color:var(--mut);font-weight:600}.r{text-align:right}
+input,select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:5px;width:100%;min-width:64px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.grid label{font-size:12px;color:var(--mut);display:block}
+.add,.del{border:1px solid var(--ln);background:var(--bg);color:var(--tx);border-radius:6px;padding:6px 10px;font:inherit}
+.add{margin-top:8px;color:var(--ac);border-color:var(--ac)}
+.b{font-weight:700}.ok{color:var(--ok)}.ko{color:var(--ko)}.hl{background:rgba(180,80,30,.14)}
+.bar{height:6px;background:var(--ac);border-radius:3px;margin-top:2px}
+.stack{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:8px 0}
+.note{font-size:12px;color:var(--mut)}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+@media print{nav,h1,.noprint,button{display:none!important}.tab{display:none!important}.tab.on{display:block!important}.card{border:none;overflow:visible}body{background:#fff;color:#000}input,select{border:none;background:none;padding:0}}
+</style></head><body>
+<h1>🧱 Parpaings artisanaux</h1>
+<nav id="nav"></nav>
+
+<section class="tab" id="tab-pj"><div class="card" id="pj"></div></section>
+<section class="tab" id="tab-par"><div class="card"><div class="grid" id="pg"></div></div>
+<p class="note">Les prix et hypothèses sont modifiables, ils sont mémorisés sur cet appareil. Rendements pensés pour Madagascar (malaxage à la pelle, moule simple, serrage manuel, séchage à l’air libre) : ce sont des estimations de terrain, pas des valeurs européennes de machine. Calibrez-les sur une journée type de votre chantier et vérifiez la résistance par essais d’écrasement.</p></section>
+
+<section class="tab" id="tab-met"><h2>Murs</h2><div class="card"><table><thead><tr><th>Nom</th><th>Épaisseur (cm)</th><th>Long. (m)</th><th>Haut. (m)</th><th>Nb</th><th class="r">m²</th><th></th></tr></thead><tbody id="tw"></tbody></table><button class="add" data-add="w">+ Mur</button></div>
+<h2>Ouvertures à soustraire</h2><div class="card"><table><thead><tr><th>Nom</th><th>Dans le mur</th><th>Larg. (m)</th><th>Haut. (m)</th><th>Nb</th><th class="r">m²</th><th></th></tr></thead><tbody id="to"></tbody></table><button class="add" data-add="o">+ Ouverture</button></div>
+<h2>Quantitatif</h2><div class="card" id="sm"></div></section>
+
+<section class="tab" id="tab-fab"><h2>Parpaings par dosage et dimension</h2>
+<div class="card"><label class="note">Nombre de sacs de 50 kg</label><input id="sacs" type="number" min="1" step="any" style="max-width:120px"><div id="fm" style="margin-top:8px"></div></div>
+<h2>Fabrication pour votre chantier</h2><div class="card"><div class="grid" id="dg"></div><div id="fp" style="margin-top:8px"></div></div></section>
+
+<section class="tab" id="tab-est"><h2>Coût par parpaing et par m²</h2><div class="card" id="es"></div></section>
+<section class="tab" id="tab-dev"><h2>Devis total</h2><div class="card"><div class="b" style="font-size:16px" id="dvt"></div><div class="note" id="dvd"></div><label class="note">Client / chantier</label><input data-cl="1" id="cli"></div><div class="card" id="dv"></div><button class="add noprint" onclick="window.print()">Imprimer / Enregistrer en PDF</button><p class="note noprint">Dans la fenêtre d’impression Android, choisissez « Enregistrer au format PDF ». Seul l’onglet Devis est imprimé.</p></section>
+<section class="tab" id="tab-prod"><h2>Planning de fabrication</h2><div class="card"><label class="note">Date de début</label><input type="date" id="debut" data-db="1" style="max-width:180px"><div id="pl" style="margin-top:8px"></div></div><h2>Production du jour</h2><div class="card"><div class="grid"><div><label>Date</label><input type="date" id="lg-d"></div><div><label>Parpaing</label><select id="lg-t"><option>10</option><option>15</option><option selected>20</option></select></div><div><label>Finis</label><input type="number" min="0" id="lg-f"></div><div><label>Livrés</label><input type="number" min="0" id="lg-l"></div><div><label>Cassés</label><input type="number" min="0" id="lg-c"></div></div><button class="add" data-a="addlog">+ Enregistrer</button></div><h2>Stock et avancement</h2><div class="card" id="sk"></div><h2>Journal</h2><div class="card" id="jr"></div></section>
+<section class="tab" id="tab-cmp"><h2>Comparaison qualité / prix</h2><div class="card" id="cp"></div><h2>Statistiques du devis</h2><div class="card" id="st"></div><h2>Sensibilité des prix</h2><div class="card" id="sn"></div></section>
+
+<script>
+const $=i=>document.getElementById(i),T=[10,15,20],DS=[150,200,225,250,275,300,350,400];
+const fmt=n=>Math.round(n).toLocaleString("fr-FR")+" Ar",f1=(n,d=1)=>n.toLocaleString("fr-FR",{maximumFractionDigits:d});
+const esc=s=>String(s).replace(/"/g,"&quot;");
+const DEF={p:{ciment:31000,transp:0,sable:40000,mo:400,repas:3000,foison:25,sableSec:1,perte:8,casse:8,nbm2:13.5,chute:0,imprev:5,ouvr:3,rcMin:2.5,v10:25,v15:33,v20:38,vm10:0,vm15:0,vm20:0,pr10:90,pr15:75,pr20:65,mp10:0,mp15:0,mp20:0,nm10:4,nm15:4,nm20:4,mpart:100,brouette:45,cure:7},
+dos:{10:250,15:250,20:300},sacs:1,debut:"",client:"",log:[],
+w:[{n:"Façade",e:20,L:10,H:3,q:1},{n:"Cloison",e:10,L:4,H:3,q:1}],
+o:[{n:"Porte",w:0,L:.9,H:2.1,q:1},{n:"Fenêtre",w:0,L:1.2,H:1.2,q:2}]};
+const cl=o=>JSON.parse(JSON.stringify(o)),norm=d=>({...cl(DEF),...d,p:{...DEF.p,...(d.p||{})},dos:{...DEF.dos,...(d.dos||{})}});
+let DB={cur:"p1",pr:{p1:{nom:"Projet 1",maj:Date.now(),d:cl(DEF),h:[]}}},S,DL={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}};
+try{const x=JSON.parse(localStorage.getItem("parp2"));if(x&&x.pr&&x.pr[x.cur])DB=x}catch(e){}
+Object.values(DB.pr).forEach(x=>x.d=norm(x.d));S=DB.pr[DB.cur].d;
+function save(){const P=DB.pr[DB.cur];P.maj=Date.now();P.h=P.h||[];if(!P.h.length||Date.now()-P.h[0].t>9e5){P.h.unshift({t:Date.now(),n:"Auto",d:cl(S)});P.h.length=Math.min(P.h.length,30)}try{localStorage.setItem("parp2",JSON.stringify(DB))}catch(e){}}
+function snap(n){const P=DB.pr[DB.cur];P.h=P.h||[];P.h.unshift({t:Date.now(),n,d:cl(S)});P.h.length=Math.min(P.h.length,30);save()}
+const PL=[["#","Prix et charges"],["ciment","Sac de ciment CPA 42,5 (50 kg)","Ar"],["transp","Transport du ciment","Ar/sac"],["sable","Gros sable humide (rendu chantier)","Ar/m³"],["mo","Main d’œuvre","Ar/parpaing"],["repas","Nourriture par ouvrier","Ar/jour"],["imprev","Imprévus (devis)","%"],["#","Moules"],["mp10","Achat d’un moule 10×20×40","Ar/moule"],["mp15","Achat d’un moule 15×20×40","Ar/moule"],["mp20","Achat d’un moule 20×20×40","Ar/moule"],["nm10","Nombre de moules 10×20×40","u"],["nm15","Nombre de moules 15×20×40","u"],["nm20","Nombre de moules 20×20×40","u"],["mpart","Part du coût des moules imputée au chantier","%"],["#","Mortier par parpaing (2 alvéoles)"],["vm10","Volume de mortier 10×20×40 (0 = calcul auto)","L"],["vm15","Volume de mortier 15×20×40 (0 = calcul auto)","L"],["vm20","Volume de mortier 20×20×40 (0 = calcul auto)","L"],["v10","Vides du 10×20×40 (calcul auto)","%"],["v15","Vides du 15×20×40 (calcul auto)","%"],["v20","Vides du 20×20×40 (calcul auto)","%"],["#","Matériaux et pertes"],["foison","Foisonnement du sable humide","%"],["sableSec","Sable sec par m³ de mortier","m³"],["perte","Pertes de mortier","%"],["casse","Casse (démoulage, manutention)","%"],["brouette","Volume d’une brouette","L"],["nbm2","Parpaings par m² de mur (chutes comprises)","u"],["chute","Chutes supplémentaires","%"],["rcMin","Résistance minimale visée","MPa"],["#","Rendements (estimations Madagascar)"],["ouvr","Ouvriers dans l’équipe","pers."],["cure","Séchage / cure avant livraison","jours"],["pr10","Production 10×20×40 / ouvrier","u/jour"],["pr15","Production 15×20×40 / ouvrier","u/jour"],["pr20","Production 20×20×40 / ouvrier","u/jour"]];
+const vnet=t=>S.p["vm"+t]>0?S.p["vm"+t]:t*.8*(1-S.p["v"+t]/100);
+const perSac=(t,D)=>50/D*1000/(vnet(t)*(1+S.p.perte/100))*(1-S.p.casse/100);
+const sandSac=D=>50/D*S.p.sableSec*(1+S.p.foison/100);
+function unit(t,D,N=0){const q=S.p,ps=perSac(t,D),c=(q.ciment+q.transp)/ps,s=q.sable*sandSac(D)/ps,m=q.mo,r=q.repas/q["pr"+t]/(1-q.casse/100),l=N>0?q["mp"+t]*q["nm"+t]*q.mpart/100/N:0;return{c,s,m,r,l,u:c+s+m+r+l}}
+const rc=D=>Math.max(0,.0125*D-.5),m2=(t,D,N)=>unit(t,D,N).u*S.p.nbm2*(1+S.p.chute/100);
+const tb=(h,rows)=>`<table><tr>${h.map((x,i)=>`<th${i?' class="r"':""}>${x}</th>`).join("")}</tr>${rows.map(r=>`<tr class="${r.cls||""}">${r.map((c,i)=>`<td${i?' class="r"':""}>${c}</td>`).join("")}</tr>`).join("")}</table>`;
+const inp=(t,i,k,v,x="")=>`<td><input data-t="${t}" data-i="${i}" data-k="${k}" ${x} value="${esc(v)}"></td>`;
+const num=(t,i,k,v)=>inp(t,i,k,v,'type="number" step="any" min="0"');
+function rowsW(){$("tw").innerHTML=S.w.map((w,i)=>`<tr>${inp("w",i,"n",w.n)}<td><select data-t="w" data-i="${i}" data-k="e">${T.map(t=>`<option ${t==w.e?"selected":""}>${t}</option>`).join("")}</select></td>${num("w",i,"L",w.L)}${num("w",i,"H",w.H)}${num("w",i,"q",w.q)}<td class="r" id="wa${i}"></td><td><button class="del" data-del="w" data-i="${i}">✕</button></td></tr>`).join("")}
+function rowsO(){$("to").innerHTML=S.o.map((o,i)=>`<tr>${inp("o",i,"n",o.n)}<td><select data-t="o" data-i="${i}" data-k="w">${S.w.map((w,j)=>`<option value="${j}" ${j==o.w?"selected":""}>${esc(w.n)} (${w.e})</option>`).join("")}</select></td>${num("o",i,"L",o.L)}${num("o",i,"H",o.H)}${num("o",i,"q",o.q)}<td class="r" id="oa${i}"></td><td><button class="del" data-del="o" data-i="${i}">✕</button></td></tr>`).join("")}
+function calc(){save();const q=S.p,a={10:{b:0,o:0},15:{b:0,o:0},20:{b:0,o:0}};
+S.w.forEach((w,i)=>{const s=w.L*w.H*w.q;a[w.e].b+=s;$("wa"+i).textContent=f1(s,2)});
+S.o.forEach((o,i)=>{const s=o.L*o.H*o.q,w=S.w[o.w];if(w)a[w.e].o+=s;$("oa"+i).textContent=f1(s,2)});
+const N={},net={};let tn=0;T.forEach(t=>{net[t]=Math.max(0,a[t].b-a[t].o);N[t]=Math.ceil(net[t]*q.nbm2*(1+q.chute/100));tn+=net[t]});
+const tN=T.reduce((s,t)=>s+N[t],0);
+$("sm").innerHTML=tb(["Parpaing","Brute m²","Ouvertures m²","Nette m²","Parpaings à poser"],[...T.map(t=>[`${t}×20×40`,f1(a[t].b,2),f1(a[t].o,2),f1(net[t],2),f1(N[t],0)]),Object.assign(["<b>Total</b>","","",`<b>${f1(tn,2)}</b>`,`<b>${f1(tN,0)}</b>`],{cls:"b"})])+`<p class="note">Parpaings à poser = surface nette × ${f1(q.nbm2,1)}/m² + ${q.chute} % de chutes.</p>`;
+$("fm").innerHTML=tb(["Dosage (ciment/m³)","Sable humide/sac (m³)","Brouettes de sable/sac","Ciment par brouette (kg)",...T.map(t=>`${t}×20×40<br>(${f1(vnet(t),1)} L mortier${S.p["vm"+t]>0?" · saisi":""})`)],DS.map(D=>{const b=sandSac(D)*1000/q.brouette;return[D+" kg",f1(sandSac(D)*S.sacs,2),f1(b*S.sacs,1),f1(50/b,1),...T.map(t=>f1(perSac(t,D)*S.sacs,1))]}))+`<p class="note">Parpaings utiles pour ${f1(S.sacs,1)} sac(s), après pertes de mortier (${q.perte} %) et casse (${q.casse} %). Brouette de ${f1(q.brouette,0)} L de sable humide (foisonnement ${q.foison} %).</p>`;
+let sc=0,sd=0,mo=0,rp=0,pr=0,jr=0;
+const plan=T.map(t=>{const D=S.dos[t],ps=perSac(t,D),m=N[t]/(1-q.casse/100),s=N[t]/ps,sa=s*sandSac(D);sc+=s;sd+=sa;mo+=N[t]*q.mo;pr+=m;rp+=m/q["pr"+t]*q.repas;jr+=m/q["pr"+t]/q.ouvr;return[`${t}×20×40 à ${D} kg`,f1(N[t],0),f1(m,0),f1(s,1),f1(sa,2),f1(sa*1000/q.brouette,0),f1(m/q["pr"+t]/q.ouvr,1)]});
+$("fp").innerHTML=tb(["Type","Utiles","À mouler","Sacs","Sable humide m³","Brouettes","Jours"],plan);
+const U=T.map(t=>unit(t,S.dos[t],N[t])),k=f=>U.map(u=>fmt(f(u)));
+$("es").innerHTML=tb(["Par parpaing",...T.map(t=>`${t}×20×40`)],[["Dosage",...T.map(t=>S.dos[t]+" kg")],["Ciment + transport",...k(u=>u.c)],["Sable",...k(u=>u.s)],["Main d’œuvre",...k(u=>u.m)],["Nourriture",...k(u=>u.r)],["Moules (part imputée)",...k(u=>u.l)],Object.assign(["Total / parpaing",...k(u=>u.u)],{cls:"b hl"}),Object.assign(["Coût / m² de mur",...T.map(t=>fmt(m2(t,S.dos[t],N[t])))],{cls:"b hl"})])+`<p class="note">Le coût au m² inclut ${f1(q.nbm2,1)} parpaings/m² + ${q.chute} % de chutes. Dosage modifiable dans l’onglet Fabrication. Pose (mortier de joint) non comprise.</p>`;
+const mou=T.reduce((a,t)=>a+(N[t]?q["mp"+t]*q["nm"+t]*q.mpart/100:0),0),nmt=T.reduce((a,t)=>a+(N[t]?q["nm"+t]:0),0),sacs=Math.ceil(sc-1e-9),sdm=Math.ceil(sd*10)/10,sub=sacs*(q.ciment+q.transp)+sdm*q.sable+mo+rp+mou,imp=sub*q.imprev/100,tot=sub+imp;
+if(!tN){$("dv").innerHTML="<p>Saisissez vos murs dans l’onglet Métré.</p>";$("st").innerHTML=""}else{
+$("dv").innerHTML=tb(["Désignation","Qté","Unité","P.U.","Montant"],[["Ciment CPA 42,5 (50 kg)",f1(sacs,0),"sac",fmt(q.ciment),fmt(sacs*q.ciment)],["Transport du ciment",f1(sacs,0),"sac",fmt(q.transp),fmt(sacs*q.transp)],["Gros sable humide",f1(sdm,1),"m³",fmt(q.sable),fmt(sdm*q.sable)],["Main d’œuvre",f1(tN,0),"parpaing",fmt(q.mo),fmt(mo)],["Moules (achat × part imputée)",f1(nmt,0),"moule","—",fmt(mou)],["Nourriture ouvriers",f1(jr*q.ouvr,1),"jour-ouvrier",fmt(q.repas),fmt(rp)],Object.assign(["Sous-total","","","",fmt(sub)],{cls:"b"}),[`Imprévus ${q.imprev} %`,"","","",fmt(imp)],Object.assign(["TOTAL","","","",fmt(tot)],{cls:"b hl"})])+`<p><b>${f1(tN,0)}</b> parpaings utiles (${T.filter(t=>N[t]).map(t=>f1(N[t],0)+" en "+t+"×20×40").join(", ")}) pour <b>${f1(tn,1)} m²</b> de mur net.<br>Coût moyen : <b>${fmt(tot/tn)}/m²</b> · ${fmt(tot/tN)}/parpaing · durée ≈ <b>${f1(Math.ceil(jr),0)} jours</b> avec ${q.ouvr} ouvriers.</p><p class="note">Achats arrondis (sacs à l’unité, sable à 0,1 m³). Eau, transport, moules et pose non inclus.</p>`;
+const parts=[["Ciment",sacs*q.ciment,"#b4501e"],["Transport ciment",sacs*q.transp,"#8c5a3c"],["Moules",mou,"#8e6bb0"],["Sable",sdm*q.sable,"#d9a441"],["Main d’œuvre",mo,"#4f7cac"],["Nourriture",rp,"#6aa84f"]];
+$("st").innerHTML=`<div class="stack">${parts.map(p=>`<div style="width:${p[1]/sub*100}%;background:${p[2]}"></div>`).join("")}</div>`+parts.map(p=>`<div><span class="dot" style="background:${p[2]}"></span>${p[0]} : ${fmt(p[1])} (${f1(p[1]/sub*100,0)} %)</div>`).join("")}
+NN=N;renderProd();$("sn").innerHTML=tN?sens(N,tot):"";$("dvt").textContent=DB.pr[DB.cur].nom;$("dvd").textContent="Devis du "+new Date().toLocaleDateString("fr-FR");
+const rows=[],best={},all=[];T.forEach(t=>DS.forEach(D=>{const x=m2(t,D),ok=rc(D)>=q.rcMin;all.push({t,D,x,ok});if(ok&&(!best[t]||x<best[t].x))best[t]={x,D}}));
+const mx=Math.max(...all.map(r=>r.x));
+$("cp").innerHTML=tb(["Parpaing","Dosage","Parp./sac","Ar/parpaing","Ar/m²","Rc estimée","Verdict"],all.map(r=>{const b=best[r.t]&&best[r.t].D==r.D,row=[`${r.t}×20×40`,r.D+" kg",f1(perSac(r.t,r.D),1),fmt(unit(r.t,r.D).u),`${fmt(r.x)}<div class="bar" style="width:${r.x/mx*100}%"></div>`,f1(rc(r.D),1)+" MPa",b?"⭐ Meilleur rapport":r.ok?"✔ conforme":"✖ trop faible"];row.cls=b?"hl b":r.ok?"":"ko";return row}))+`<p class="note">Rc (résistance à la compression) estimée pour un parpaing moulé à la main, sans vibration : indicatif, à valider par essais. ⭐ = dosage le moins cher qui atteint ${f1(q.rcMin,1)} MPa pour cette épaisseur. Pour un mur porteur, restez au 20×20×40 et au moins 250 kg/m³.</p>`}
+document.addEventListener("input",e=>{const el=e.target,d=el.dataset;
+if(d.t){S[d.t][d.i][d.k]=d.k=="n"?el.value:(+el.value||0);calc()}
+else if(d.p){S.p[d.p]=+el.value||0;calc()}
+else if(d.d){S.dos[d.d]=+el.value;calc()}
+else if(d.nm){DB.pr[DB.cur].nom=el.value;save()}
+else if(d.db){S.debut=el.value;calc()}
+else if(d.cl){S.client=el.value;save()}
+else if(d.sw){sw(el.value)}
+else if(el.id=="sacs"){S.sacs=+el.value||1;calc()}});
+document.addEventListener("change",e=>{const d=e.target.dataset;if(d.t=="w"&&d.k=="n"){rowsO();calc()}
+if(d.nm)renderPj();
+if(d.a=="imp"&&e.target.files[0]){const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);let n=0;const add=(nom,dd,h)=>{if(!dd||!Array.isArray(dd.w)||!Array.isArray(dd.o))return;DB.pr["p"+Date.now()+(n++)]={nom:nom+" (importé)",maj:Date.now(),d:norm(dd),h:Array.isArray(h)?h:[]}};if(j.pr)Object.values(j.pr).forEach(x=>add(x.nom||"Projet",x.d,x.h));else add(j.nom||"Projet",j.d,j.h);save();renderPj();msg(n+" projet(s) importé(s).")}catch(er){msg("Fichier non reconnu.")}};r.readAsText(e.target.files[0]);e.target.value=""}});
+document.addEventListener("click",e=>{const d=e.target.dataset;
+if(d.add=="w"){S.w.push({n:"Mur "+(S.w.length+1),e:20,L:0,H:3,q:1});rowsW();rowsO();calc()}
+if(d.add=="o"){S.o.push({n:"Ouverture",w:0,L:0,H:0,q:1});rowsO();calc()}
+if(d.del=="w"){const i=+d.i;S.w.splice(i,1);S.o=S.o.filter(o=>o.w!=i).map(o=>({...o,w:o.w>i?o.w-1:o.w}));rowsW();rowsO();calc()}
+if(d.del=="o"){S.o.splice(+d.i,1);rowsO();calc()}
+if(d.tab)go(d.tab);if(d.a)act(d,e.target)});
+const dt=t=>new Date(t).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}),msg=t=>{const m=$("pjm");if(m)m.textContent=t};
+function sw(id){DB.cur=id;S=DB.pr[id].d;save();loadUI()}
+function act(d,el){const a=d.a,P=DB.pr[DB.cur];
+if(a=="new"){const id="p"+Date.now();DB.pr[id]={nom:"Projet "+(Object.keys(DB.pr).length+1),maj:Date.now(),d:cl(DEF),h:[]};sw(id)}
+else if(a=="dup"){const id="p"+Date.now();DB.pr[id]={nom:P.nom+" (copie)",maj:Date.now(),d:cl(S),h:[]};sw(id)}
+else if(a=="snap"){snap("Version enregistrée");renderPj()}
+else if(a=="del"){if(!window._dc){window._dc=1;el.textContent="Confirmer la suppression ?";return}window._dc=0;delete DB.pr[DB.cur];const k=Object.keys(DB.pr);if(!k.length){DB.pr.p1={nom:"Projet 1",maj:Date.now(),d:cl(DEF),h:[]};k.push("p1")}sw(k[0])}
+else if(a=="rest"){const v=P.h[+d.i];snap("Avant restauration");P.d=norm(v.d);S=P.d;loadUI()}
+else if(a=="addlog"){const f=+$("lg-f").value||0,l=+$("lg-l").value||0,c=+$("lg-c").value||0;if(f||l||c){S.log.push({d:$("lg-d").value||new Date().toISOString().slice(0,10),t:+$("lg-t").value,f,l,c});S.log.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);["lg-f","lg-l","lg-c"].forEach(i=>$(i).value="");save();renderProd()}}
+else if(a=="dellog"){S.log.splice(+d.i,1);save();renderProd()}
+else if(a=="exp1"||a=="expall")exp(a=="expall")}
+async function exp(all){try{const P=DB.pr[DB.cur],data=JSON.stringify(all?{type:"parpaings-sauvegarde",v:2,pr:DB.pr}:{type:"parpaings-projet",v:2,nom:P.nom,d:S,h:P.h},null,1),nm=(all?"parpaings-tous-projets":"parpaings-"+P.nom).replace(/[^\w-]+/g,"-")+"-"+new Date().toISOString().slice(0,10)+".json";await DL.save({filename:nm,data});msg("Fichier prêt : "+nm)}catch(er){msg(er&&er.code=="declined"?"Export annulé.":"Export impossible ("+((er&&er.code)||"erreur")+").")}}
+function renderPj(){const P=DB.pr[DB.cur],H=P.h||[];
+$("pj").innerHTML=`<label class="note">Projet en cours</label><input data-nm="1" value="${esc(P.nom)}"><label class="note" style="display:block;margin-top:8px">Mes projets</label><select data-sw="1">${Object.entries(DB.pr).map(([id,x])=>`<option value="${id}" ${id==DB.cur?"selected":""}>${esc(x.nom)} · ${dt(x.maj)}</option>`).join("")}</select>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="add" data-a="new">+ Nouveau</button><button class="add" data-a="dup">Dupliquer</button><button class="add" data-a="snap">📌 Enregistrer une version</button><button class="add" data-a="del">Supprimer</button></div>
+<h2>Sauvegarde</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${DL?`<button class="add" data-a="exp1">Exporter ce projet</button><button class="add" data-a="expall">Exporter tous les projets</button>`:""}<label class="add" style="display:inline-block">Importer un fichier<input type="file" accept=".json,application/json" data-a="imp" hidden></label></div>
+<p class="note" id="pjm">Les projets sont mémorisés sur cet appareil, dans ce navigateur. Exportez régulièrement un fichier de sauvegarde (.json) : il se réimporte ici, même sur un autre téléphone.${DL?"":" L’export de fichier n’est pas disponible dans cette vue."}</p>
+<h2>Historique de « ${esc(P.nom)} »</h2>${H.length?tb(["Date","Type",""],H.map((v,i)=>[dt(v.t),esc(v.n),`<button class="del" data-a="rest" data-i="${i}">Restaurer</button>`])):'<p class="note">Aucune version pour l’instant.</p>'}<p class="note">Une version automatique est gardée toutes les 15 minutes de travail (30 versions max).</p>`}
+const TABS=[["pj","Projets"],["par","Paramètres"],["met","Métré"],["fab","Fabrication"],["est","Estimatif"],["dev","Devis"],["prod","Production"],["cmp","Comparaison"]];
+$("nav").innerHTML=TABS.map(t=>`<button data-tab="${t[0]}">${t[1]}</button>`).join("");
+function go(id){document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id=="tab-"+id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab==id))}
+let NN=null;
+const ad=(x,n)=>{x=new Date(x);while(n>0){x.setDate(x.getDate()+1);if(x.getDay())n--}return x},fd=x=>x.toLocaleDateString("fr-FR",{day:"2-digit",month:"short"}),ty=t=>`${t}×20×40`,nv=v=>+v||0;
+function devisTot(N){const q=S.p;let sc=0,sd=0,mo=0,rp=0;T.forEach(t=>{if(!N[t])return;const D=S.dos[t],ps=perSac(t,D);sc+=N[t]/ps;sd+=N[t]/ps*sandSac(D);mo+=N[t]*q.mo;rp+=N[t]/(1-q.casse/100)/q["pr"+t]*q.repas});const mou=T.reduce((a,t)=>a+(N[t]?q["mp"+t]*q["nm"+t]*q.mpart/100:0),0);return(Math.ceil(sc-1e-9)*(q.ciment+q.transp)+Math.ceil(sd*10)/10*q.sable+mo+rp+mou)*(1+q.imprev/100)}
+function sens(N,base){const q=S.p,F=[-.1,.1,.2],K=[["ciment","Prix du ciment"],["transp","Transport du ciment"],["sable","Prix du sable"],["mo","Main d’œuvre"],["repas","Nourriture"],["casse","Casse"],["foison","Foisonnement du sable"]];
+const R=K.map(([k,n])=>{const o=q[k],r=F.map(f=>{q[k]=o*(1+f);return devisTot(N)-base});q[k]=o;return{n,r}}).sort((a,b)=>b.r[2]-a.r[2]);
+return tb(["Si… varie de","−10 %","+10 %","+20 %"],R.map(x=>[x.n,...x.r.map(v=>`${v>0?"+":""}${fmt(v)} (${f1(v/base*100,1)} %)`)]))+`<p class="note">Effet sur le total du devis (${fmt(base)}), du plus au moins influent. Poste le plus sensible : <b>${R[0].n}</b>.</p>`}
+function renderProd(){const q=S.p,N=NN||{10:0,15:0,20:0};let d=S.debut?new Date(S.debut+"T12:00:00"):new Date(),pl=[],jt=0;
+T.forEach(t=>{if(!N[t])return;const m=N[t]/(1-q.casse/100),j=Math.ceil(m/(q["pr"+t]*q.ouvr)),fin=ad(d,j);pl.push([ty(t),f1(m,0),j+" j",fd(d),fd(fin),fd(new Date(fin.getTime()+q.cure*864e5))]);d=fin;jt+=j});
+$("pl").innerHTML=pl.length?tb(["Type","À mouler","Durée","Début","Fin moulage","Prêt à livrer"],pl)+`<p class="note">${q.ouvr} ouvriers, dimanches exclus, ${q.cure} jours de séchage avant livraison. Moulage total : ${jt} jours ouvrés.</p>`:"<p>Saisissez vos murs dans l’onglet Métré.</p>";
+const sk=T.map(t=>{const L=S.log.filter(x=>x.t==t),F=L.reduce((a,x)=>a+nv(x.f),0),V=L.reduce((a,x)=>a+nv(x.l),0),C=L.reduce((a,x)=>a+nv(x.c),0),st=F-V-C,jr=new Set(L.filter(x=>nv(x.f)>0).map(x=>x.d)).size,ry=jr?F/jr:0,pv=q["pr"+t]*q.ouvr,rest=Math.max(0,N[t]-(F-C));return[ty(t),f1(N[t],0),f1(F,0),f1(V,0),f1(C,0),st<0?`<span class="ko">${f1(st,0)}</span>`:f1(st,0),N[t]?f1((F-C)/N[t]*100,0)+" %":"–",(jr?f1(ry,0):"–")+" / "+f1(pv,0),rest?(ry?f1(Math.ceil(rest/ry),0)+" j":"–"):"✔"]});
+$("sk").innerHTML=tb(["Type","Objectif","Finis","Livrés","Cassés","Stock","Avancé","Rythme réel / prévu par jour","Reste"],sk)+`<p class="note">Stock = finis − livrés − cassés. Objectif = parpaings à poser du métré. Avancé = (finis − cassés) ÷ objectif. Reste = jours au rythme réel.</p>`;
+$("jr").innerHTML=S.log.length?tb(["Date","Type","Finis","Livrés","Cassés",""],S.log.map((x,i)=>[esc(String(x.d)).split("-").reverse().join("/"),ty(+x.t||0),nv(x.f),nv(x.l),nv(x.c),`<button class="del" data-a="dellog" data-i="${i}">✕</button>`]).reverse()):'<p class="note">Aucune saisie. Enregistrez chaque jour les parpaings finis et livrés.</p>'}
+function loadUI(){$("pg").innerHTML=PL.map(p=>p[0]=="#"?`<div class="b" style="grid-column:1/-1;margin-top:6px">${p[1]}</div>`:`<div><label>${p[1]} (${p[2]})</label><input type="number" step="any" min="0" data-p="${p[0]}" value="${S.p[p[0]]}"></div>`).join("");
+$("dg").innerHTML=T.map(t=>`<div><label>Dosage ${t}×20×40</label><select data-d="${t}">${DS.map(D=>`<option value="${D}" ${D==S.dos[t]?"selected":""}>${D} kg/m³</option>`).join("")}</select></div>`).join("");
+$("sacs").value=S.sacs;$("debut").value=S.debut||"";$("cli").value=S.client||"";$("lg-d").value=new Date().toISOString().slice(0,10);rowsW();rowsO();calc();renderPj()}
+loadUI();go("met");
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+</script></body></html>
